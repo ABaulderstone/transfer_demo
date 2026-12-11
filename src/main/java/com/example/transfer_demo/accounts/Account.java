@@ -36,7 +36,6 @@ public class Account {
     private AccountStatus status;
 
     protected Account() {
-        // for JPA
     }
 
     public Account(Client client, BigDecimal openingBalance) {

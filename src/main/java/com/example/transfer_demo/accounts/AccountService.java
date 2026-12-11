@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.transfer_demo.clients.Client;
 import com.example.transfer_demo.clients.ClientService;
+import com.example.transfer_demo.common.exceptions.NotFoundException;
 
 @Service
 public class AccountService {
@@ -23,19 +24,19 @@ public class AccountService {
     }
 
     public Account get(Long id) {
-        return accounts.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
+        return repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
     }
 
     public Account freeze(Long id) {
         Account account = get(id);
         account.freeze();
-        return accounts.save(account);
+        return repo.save(account);
     }
 
     public Account unfreeze(Long id) {
         Account account = get(id);
         account.unfreeze();
-        return accounts.save(account);
+        return repo.save(account);
     }
 
 }

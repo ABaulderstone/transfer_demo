@@ -1,7 +1,7 @@
 CREATE TABLE clients (
     id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, 
     name    VARCHAR(200) NOT NULL, 
-    email   VARCHAR(320) NOT NULL;
+    email   VARCHAR(320) NOT NULL
 );
 
 CREATE TABLE accounts(

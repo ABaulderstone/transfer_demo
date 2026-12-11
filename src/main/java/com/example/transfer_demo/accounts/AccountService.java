@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.transfer_demo.clients.Client;
 import com.example.transfer_demo.clients.ClientService;
+import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
 
 @Service
@@ -24,6 +25,7 @@ public class AccountService {
     }
 
     public Account get(Long id) {
+
         return repo.findById(id).orElseThrow(() -> new NotFoundException("Account", id));
     }
 

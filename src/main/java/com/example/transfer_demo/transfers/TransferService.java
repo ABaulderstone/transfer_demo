@@ -9,6 +9,8 @@ import com.example.transfer_demo.accounts.InsufficientFundsException;
 import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class TransferService {
 
@@ -23,7 +25,7 @@ public class TransferService {
         this.transfers = transfers;
     }
 
-    // BROKEN ON PURPOSE: no @Transactional yet.
+    @Transactional // fixed
     public Transfer transfer(TransferRequest request) throws InsufficientFundsException {
         TxProbe.log("TransferService.transfer");
 

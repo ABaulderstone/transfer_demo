@@ -1,0 +1,38 @@
+package com.example.transfer_demo.transfers;
+
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.transfer_demo.accounts.InsufficientFundsException;
+
+import java.net.URI;
+
+@RestController
+@RequestMapping("/api/transfers")
+public class TransferController {
+
+    private final TransferService transferService;
+
+    public TransferController(TransferService transferService) {
+        this.transferService = transferService;
+    }
+
+    @PostMapping
+    ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request)
+            throws InsufficientFundsException {
+        Transfer transfer = transferService.transfer(request);
+        return ResponseEntity.created(URI.create("/api/transfers/" + transfer.getId()))
+                .body(TransferResponse.from(transfer));
+    }
+
+    @GetMapping("/{id}")
+    TransferResponse get(@PathVariable Long id) {
+        return TransferResponse.from(transferService.get(id));
+    }
+}

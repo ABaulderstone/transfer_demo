@@ -52,6 +52,19 @@ public class Account {
         status = AccountStatus.ACTIVE;
     }
 
+    public void debit(BigDecimal amount) throws InsufficientFundsException {
+        requireActive();
+        if (balance.compareTo(amount) < 0) {
+            throw new InsufficientFundsException(id, balance, amount);
+        }
+        balance = balance.subtract(amount);
+    }
+
+    public void credit(BigDecimal amount) {
+        requireActive();
+        balance = balance.add(amount);
+    }
+
     public Long getId() {
         return id;
     }
@@ -66,5 +79,11 @@ public class Account {
 
     public AccountStatus getStatus() {
         return status;
+    }
+
+    private void requireActive() {
+        if (status == AccountStatus.FROZEN) {
+            throw new AccountFrozenException(id);
+        }
     }
 }

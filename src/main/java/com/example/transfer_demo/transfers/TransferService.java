@@ -47,21 +47,21 @@ public class TransferService {
         return transfers.save(transfer);
     }
 
-    // Broken intentionally. this,.transfer() skips the proxy. Each transfer is NOT
-    // transactional.
-    public List<BatchItemResult> transferAll(List<TransferRequest> requests) {
-        TxProbe.log("TransferService.transferAll");
-        List<BatchItemResult> results = new ArrayList<>();
-        for (TransferRequest request : requests) {
-            try {
-                Transfer transfer = transfer(request); // this.transfer refers to the actual service, bypasses proxy
-                results.add(BatchItemResult.completed(transfer.getId()));
-            } catch (InsufficientFundsException | RuntimeException e) {
-                results.add(BatchItemResult.failed(e.getMessage()));
-            }
-        }
-        return results;
-    }
+    // Left the broken code for posterity
+    // public List<BatchItemResult> transferAll(List<TransferRequest> requests) {
+    // TxProbe.log("TransferService.transferAll");
+    // List<BatchItemResult> results = new ArrayList<>();
+    // for (TransferRequest request : requests) {
+    // try {
+    // Transfer transfer = transfer(request); // this.transfer refers to the actual
+    // service, bypasses proxy
+    // results.add(BatchItemResult.completed(transfer.getId()));
+    // } catch (InsufficientFundsException | RuntimeException e) {
+    // results.add(BatchItemResult.failed(e.getMessage()));
+    // }
+    // }
+    // return results;
+    // }
 
     public Transfer get(Long id) {
         return transfers.findById(id).orElseThrow(() -> new NotFoundException("Transfer", id));

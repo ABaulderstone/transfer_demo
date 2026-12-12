@@ -19,9 +19,11 @@ import java.util.List;
 public class TransferController {
 
     private final TransferService transferService;
+    private final BatchTransferService batchTransferService;
 
-    public TransferController(TransferService transferService) {
+    public TransferController(TransferService transferService, BatchTransferService batchTransferService) {
         this.transferService = transferService;
+        this.batchTransferService = batchTransferService;
     }
 
     @PostMapping
@@ -34,7 +36,7 @@ public class TransferController {
 
     @PostMapping("/batch")
     public ResponseEntity<List<BatchItemResult>> batch(@Valid @RequestBody BatchTransferRequest request) {
-        return ResponseEntity.ok(transferService.transferAll(request.transfers()));
+        return ResponseEntity.ok(batchTransferService.transferAll(request.transfers()));
     }
 
     @GetMapping("/{id}")

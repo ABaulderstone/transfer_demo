@@ -4,11 +4,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.transfer_demo.accounts.Account;
-import com.example.transfer_demo.accounts.AccountFrozenException;
+
 import com.example.transfer_demo.accounts.AccountRepository;
 import com.example.transfer_demo.accounts.AccountService;
 import com.example.transfer_demo.accounts.InsufficientFundsException;
-import com.example.transfer_demo.audit.AuditOutcome;
 import com.example.transfer_demo.audit.AuditService;
 import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
@@ -42,12 +41,12 @@ public class TransferService {
 
         try {
             Transfer transfer = moveMoney(request);
-            audit.record(request.fromAccountId(), request.toAccountId(), request.amount(),
-                    AuditOutcome.SUCCEEDED, "Transfer " + transfer.getId());
+            audit.recordSuccess(request.fromAccountId(), request.toAccountId(), request.amount(),
+                    "Transfer " + transfer.getId());
             return transfer;
         } catch (InsufficientFundsException | RuntimeException e) {
-            audit.record(request.fromAccountId(), request.toAccountId(), request.amount(),
-                    AuditOutcome.FAILED, e.getMessage());
+            audit.recordFailure(request.fromAccountId(), request.toAccountId(), request.amount(),
+                    e.getMessage());
             throw e;
         }
     }

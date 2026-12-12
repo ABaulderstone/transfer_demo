@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.example.transfer_demo.accounts.AccountFrozenException;
+import com.example.transfer_demo.accounts.InsufficientFundsException;
 import com.example.transfer_demo.clients.Client;
 import com.example.transfer_demo.support.IntegrationTest;
 
@@ -36,11 +37,13 @@ public class TransferAtomicityTest extends IntegrationTest {
         Long from = newAccount(client, "100.00");
         Long to = newAccount(client, "0.00");
         accountService.freeze(to); // frozen account can't receive money and should cause an error
-        Transfer transfer = transferService.transfer(new TransferRequest(from, to, new BigDecimal("30.00")));
-        assertThat(transfer.getStatus()).isEqualTo(TransferStatus.FAILED);
+
+        assertThatThrownBy(() -> transferService.transfer(new TransferRequest(from, to, new BigDecimal("30.00"))))
+                .isInstanceOf(AccountFrozenException.class);
 
         assertThat(balanceOf(from)).as("source balance").isEqualByComparingTo("100.00"); // error HERE
         assertThat(balanceOf(to)).as("destination balance").isEqualByComparingTo("0.00");
-        assertThat(rowsIn("transfers")).as("transfer rows (the FAILED one)").isEqualTo(1); // we record failed row now
+        assertThat(rowsIn("transfers")).as("transfer rows").isZero();
+
     }
 }

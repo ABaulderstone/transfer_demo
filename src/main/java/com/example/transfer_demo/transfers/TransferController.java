@@ -31,18 +31,10 @@ public class TransferController {
     }
 
     @PostMapping
-    // unbound wildcard is gross - in reality would throw a HTTP specific exception
-    ResponseEntity<?> transfer(@Valid @RequestBody TransferRequest request)
+
+    ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request)
             throws InsufficientFundsException {
         Transfer transfer = transferService.transfer(request);
-        if (transfer.getStatus() == TransferStatus.FAILED) {
-            // again gross - would do this in a controller advice
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
-                    transfer.getFailureReason());
-            problem.setTitle("Transfer Rejected");
-            problem.setProperty("transferId", transfer.getId());
-            return ResponseEntity.unprocessableContent().body(problem);
-        }
 
         return ResponseEntity.created(URI.create("/api/transfers/" + transfer.getId()))
                 .body(TransferResponse.from(transfer));

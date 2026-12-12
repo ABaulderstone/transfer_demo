@@ -46,9 +46,6 @@ public class Transfer {
 
     private Instant completedAt;
 
-    @Transient
-    private String failureReason;
-
     protected Transfer() {
         // for JPA
     }
@@ -66,15 +63,6 @@ public class Transfer {
     public void complete() {
         status = TransferStatus.COMPLETED;
         completedAt = Instant.now();
-    }
-
-    public void fail(String reason) {
-        status = TransferStatus.FAILED;
-        failureReason = reason;
-    }
-
-    public String getFailureReason() {
-        return failureReason;
     }
 
     public Long getId() {

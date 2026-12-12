@@ -25,27 +25,30 @@ public class TransferService {
         this.transfers = transfers;
     }
 
+    /**
+     * Moves money between two accounts, all or nothing.
+     * Failures leave this method as exceptions, so the transaction rolls back.
+     * Don't catch them in here: a caught exception means a commit (trap 3).
+     * 
+     * @throws InsufficientFundsException
+     */
     @Transactional(rollbackFor = InsufficientFundsException.class) // rollback on checked exception
-    public Transfer transfer(TransferRequest request) {
+    public Transfer transfer(TransferRequest request) throws InsufficientFundsException {
         TxProbe.log("TransferService.transfer");
 
         Account from = accountService.get(request.fromAccountId());
         Account to = accountService.get(request.toAccountId());
 
         Transfer transfer = transfers.save(Transfer.pending(from, to, request.amount()));
-        // broken - catches the failure to record the failed transaction but doesn't
-        // rethrow - transactions not rolled back
-        try {
-            from.debit(request.amount());
-            accounts.save(from);
 
-            to.credit(request.amount()); // throws if the destination is frozen
-            accounts.save(to);
+        from.debit(request.amount());
+        accounts.save(from);
 
-            transfer.complete();
-        } catch (InsufficientFundsException | AccountFrozenException e) {
-            transfer.fail(e.getMessage());
-        }
+        to.credit(request.amount()); // throws if the destination is frozen
+        accounts.save(to);
+
+        transfer.complete();
+
         return transfers.save(transfer);
     }
 

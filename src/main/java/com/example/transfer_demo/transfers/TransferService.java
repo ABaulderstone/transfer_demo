@@ -8,6 +8,8 @@ import com.example.transfer_demo.accounts.AccountFrozenException;
 import com.example.transfer_demo.accounts.AccountRepository;
 import com.example.transfer_demo.accounts.AccountService;
 import com.example.transfer_demo.accounts.InsufficientFundsException;
+import com.example.transfer_demo.audit.AuditOutcome;
+import com.example.transfer_demo.audit.AuditService;
 import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
 
@@ -17,18 +19,20 @@ public class TransferService {
     private final AccountService accountService;
     private final AccountRepository accounts;
     private final TransferRepository transfers;
+    private final AuditService audit;
 
-    public TransferService(AccountService accountService, AccountRepository accounts,
-            TransferRepository transfers) {
+    public TransferService(AccountService accountService, AccountRepository accounts, TransferRepository transfers,
+            AuditService audit) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.transfers = transfers;
+        this.audit = audit;
     }
 
     /**
      * Moves money between two accounts, all or nothing.
      * Failures leave this method as exceptions, so the transaction rolls back.
-     * Don't catch them in here: a caught exception means a commit (trap 3).
+     * Don't catch them in here: a caught exception means a commit
      * 
      * @throws InsufficientFundsException
      */
@@ -36,6 +40,26 @@ public class TransferService {
     public Transfer transfer(TransferRequest request) throws InsufficientFundsException {
         TxProbe.log("TransferService.transfer");
 
+        try {
+            Transfer transfer = moveMoney(request);
+            audit.record(request.fromAccountId(), request.toAccountId(), request.amount(),
+                    AuditOutcome.SUCCEEDED, "Transfer " + transfer.getId());
+            return transfer;
+        } catch (InsufficientFundsException | RuntimeException e) {
+            audit.record(request.fromAccountId(), request.toAccountId(), request.amount(),
+                    AuditOutcome.FAILED, e.getMessage());
+            throw e;
+        }
+    }
+
+    public Transfer get(Long id) {
+        return transfers.findById(id).orElseThrow(() -> new NotFoundException("Transfer", id));
+    }
+
+    // A plain private helper. No annotation: it runs inside transfer()'s
+    // transaction
+    // because it's called from inside it, on the same thread.
+    private Transfer moveMoney(TransferRequest request) throws InsufficientFundsException {
         Account from = accountService.get(request.fromAccountId());
         Account to = accountService.get(request.toAccountId());
 
@@ -48,27 +72,6 @@ public class TransferService {
         accounts.save(to);
 
         transfer.complete();
-
         return transfers.save(transfer);
-    }
-
-    // Left the broken code for posterity
-    // public List<BatchItemResult> transferAll(List<TransferRequest> requests) {
-    // TxProbe.log("TransferService.transferAll");
-    // List<BatchItemResult> results = new ArrayList<>();
-    // for (TransferRequest request : requests) {
-    // try {
-    // Transfer transfer = transfer(request); // this.transfer refers to the actual
-    // service, bypasses proxy
-    // results.add(BatchItemResult.completed(transfer.getId()));
-    // } catch (InsufficientFundsException | RuntimeException e) {
-    // results.add(BatchItemResult.failed(e.getMessage()));
-    // }
-    // }
-    // return results;
-    // }
-
-    public Transfer get(Long id) {
-        return transfers.findById(id).orElseThrow(() -> new NotFoundException("Transfer", id));
     }
 }

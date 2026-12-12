@@ -5,10 +5,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.example.transfer_demo.accounts.InsufficientFundsException;
-import com.example.transfer_demo.common.TxProbe;
 
-import jakarta.transaction.Transactional;
+import com.example.transfer_demo.common.TxProbe;
 
 @Service
 public class BatchTransferService {
@@ -24,9 +22,11 @@ public class BatchTransferService {
         for (TransferRequest request : requests) {
             try {
                 Transfer transfer = transferService.transfer(request); // call to another service means it goes through
-                                                                       // the proxy and properly applies transactional
-                results.add(BatchItemResult.completed(transfer.getId()));
-            } catch (InsufficientFundsException | RuntimeException e) {
+                                                 // the proxy and properly applies transactional
+                results.add(transfer.getStatus() == TransferStatus.FAILED
+                        ? BatchItemResult.failed(transfer.getFailureReason())
+                        : BatchItemResult.completed(transfer.getId()));
+            } catch (RuntimeException e) {
                 results.add(BatchItemResult.failed(e.getMessage()));
             }
         }

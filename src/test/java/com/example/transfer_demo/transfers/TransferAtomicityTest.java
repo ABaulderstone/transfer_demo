@@ -31,16 +31,16 @@ public class TransferAtomicityTest extends IntegrationTest {
     }
 
     @Test
-    void aFailedTransferChangesNothing() {
+    void aFailedTransferChangesNothing() throws Exception {
         Long client = newClient("Joe Citizen");
         Long from = newAccount(client, "100.00");
         Long to = newAccount(client, "0.00");
         accountService.freeze(to); // frozen account can't receive money and should cause an error
-        assertThatThrownBy(() -> transferService.transfer(new TransferRequest(from, to, new BigDecimal("30.00"))))
-                .isInstanceOf(AccountFrozenException.class);
+        Transfer transfer = transferService.transfer(new TransferRequest(from, to, new BigDecimal("30.00")));
+        assertThat(transfer.getStatus()).isEqualTo(TransferStatus.FAILED);
 
         assertThat(balanceOf(from)).as("source balance").isEqualByComparingTo("100.00"); // error HERE
         assertThat(balanceOf(to)).as("destination balance").isEqualByComparingTo("0.00");
-        assertThat(rowsIn("transfers")).as("transfer rows").isZero(); // no rows written
+        assertThat(rowsIn("transfers")).as("transfer rows (the FAILED one)").isEqualTo(1); // we record failed row now
     }
 }

@@ -1,18 +1,15 @@
 package com.example.transfer_demo.transfers;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.transfer_demo.accounts.Account;
+import com.example.transfer_demo.accounts.AccountFrozenException;
 import com.example.transfer_demo.accounts.AccountRepository;
 import com.example.transfer_demo.accounts.AccountService;
 import com.example.transfer_demo.accounts.InsufficientFundsException;
 import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
-
-import jakarta.transaction.Transactional;
 
 @Service
 public class TransferService {
@@ -28,22 +25,27 @@ public class TransferService {
         this.transfers = transfers;
     }
 
-    @Transactional(rollbackOn = InsufficientFundsException.class) // rollback on checked exception
-    public Transfer transfer(TransferRequest request) throws InsufficientFundsException {
+    @Transactional(rollbackFor = InsufficientFundsException.class) // rollback on checked exception
+    public Transfer transfer(TransferRequest request) {
         TxProbe.log("TransferService.transfer");
 
         Account from = accountService.get(request.fromAccountId());
         Account to = accountService.get(request.toAccountId());
 
         Transfer transfer = transfers.save(Transfer.pending(from, to, request.amount()));
+        // broken - catches the failure to record the failed transaction but doesn't
+        // rethrow - transactions not rolled back
+        try {
+            from.debit(request.amount());
+            accounts.save(from);
 
-        from.debit(request.amount());
-        accounts.save(from);
+            to.credit(request.amount()); // throws if the destination is frozen
+            accounts.save(to);
 
-        to.credit(request.amount()); // throws if the destination is frozen
-        accounts.save(to);
-
-        transfer.complete();
+            transfer.complete();
+        } catch (InsufficientFundsException | AccountFrozenException e) {
+            transfer.fail(e.getMessage());
+        }
         return transfers.save(transfer);
     }
 

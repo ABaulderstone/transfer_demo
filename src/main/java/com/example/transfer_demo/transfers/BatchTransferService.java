@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import com.example.transfer_demo.accounts.InsufficientFundsException;
 import com.example.transfer_demo.common.TxProbe;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class BatchTransferService {
     private final TransferService transferService;

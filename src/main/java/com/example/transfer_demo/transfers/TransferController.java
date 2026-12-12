@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.transfer_demo.accounts.InsufficientFundsException;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/transfers")
@@ -29,6 +30,11 @@ public class TransferController {
         Transfer transfer = transferService.transfer(request);
         return ResponseEntity.created(URI.create("/api/transfers/" + transfer.getId()))
                 .body(TransferResponse.from(transfer));
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<List<BatchItemResult>> batch(@Valid @RequestBody BatchTransferRequest request) {
+        return ResponseEntity.ok(transferService.transferAll(request.transfers()));
     }
 
     @GetMapping("/{id}")

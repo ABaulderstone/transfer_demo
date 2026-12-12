@@ -28,7 +28,7 @@ public class TransferService {
         this.transfers = transfers;
     }
 
-    @Transactional // fixed
+    @Transactional(rollbackOn = InsufficientFundsException.class) // rollback on checked exception
     public Transfer transfer(TransferRequest request) throws InsufficientFundsException {
         TxProbe.log("TransferService.transfer");
 

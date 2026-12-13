@@ -11,6 +11,7 @@ import com.example.transfer_demo.accounts.InsufficientFundsException;
 import com.example.transfer_demo.audit.AuditService;
 import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
+import com.example.transfer_demo.notifications.NotificationService;
 
 @Service
 public class TransferService {
@@ -19,13 +20,15 @@ public class TransferService {
     private final AccountRepository accounts;
     private final TransferRepository transfers;
     private final AuditService audit;
+    private final NotificationService notifications;
 
     public TransferService(AccountService accountService, AccountRepository accounts, TransferRepository transfers,
-            AuditService audit) {
+            AuditService audit, NotificationService notifications) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.transfers = transfers;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /**
@@ -43,6 +46,8 @@ public class TransferService {
             Transfer transfer = moveMoney(request);
             audit.recordSuccess(request.fromAccountId(), request.toAccountId(), request.amount(),
                     "Transfer " + transfer.getId());
+            notifications.transferCompleted(transfer.getFrom().getClient().getEmail(), transfer.getId(),
+                    transfer.getAmount());
             return transfer;
         } catch (InsufficientFundsException | RuntimeException e) {
             audit.recordFailure(request.fromAccountId(), request.toAccountId(), request.amount(),

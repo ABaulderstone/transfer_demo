@@ -3,6 +3,7 @@ package com.example.transfer_demo.fees;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.transfer_demo.accounts.AccountRepository;
 import com.example.transfer_demo.accounts.InsufficientFundsException;
@@ -23,8 +24,8 @@ public class FeeService {
         this.accounts = accounts;
     }
 
-    // Charges every account of the client. All or nothing: either every fee is
-    // taken, or none.
+    // Each transfer inside .run joins this transaction.
+    @Transactional(rollbackFor = InsufficientFundsException.class)
     public List<Long> chargeClient(Long clientId, FeeRunRequest request) throws InsufficientFundsException {
         clientService.get(clientId); // 404 if the client doesn't exist
         return new FeeRun(transferService, accounts, clientId, request).run();

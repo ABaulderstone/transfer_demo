@@ -30,9 +30,6 @@ public class FeeRun {
         this.request = request;
     }
 
-    // BROKEN ON PURPOSE: this object isn't a Spring bean, so nothing reads this
-    // annotation.
-    @Transactional(rollbackFor = InsufficientFundsException.class)
     public List<Long> run() throws InsufficientFundsException {
         TxProbe.log("FeeRun.run");
         for (Account account : accounts.findByClientIdOrderByIdAsc(clientId)) {

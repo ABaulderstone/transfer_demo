@@ -1,5 +1,6 @@
 package com.example.transfer_demo.transfers;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +21,16 @@ public class TransferService {
     private final AccountRepository accounts;
     private final TransferRepository transfers;
     private final AuditService audit;
-    private final NotificationService notifications;
+    private final ApplicationEventPublisher events;
 
     public TransferService(AccountService accountService, AccountRepository accounts, TransferRepository transfers,
-            AuditService audit, NotificationService notifications) {
+            AuditService audit, ApplicationEventPublisher events) {
         this.accountService = accountService;
         this.accounts = accounts;
         this.transfers = transfers;
         this.audit = audit;
-        this.notifications = notifications;
+        this.events = events;
+
     }
 
     /**
@@ -46,8 +48,9 @@ public class TransferService {
             Transfer transfer = moveMoney(request);
             audit.recordSuccess(request.fromAccountId(), request.toAccountId(), request.amount(),
                     "Transfer " + transfer.getId());
-            notifications.transferCompleted(transfer.getFrom().getClient().getEmail(), transfer.getId(),
-                    transfer.getAmount());
+            // publish event here but the listener will only run if the transaction commits
+            events.publishEvent(new TransferCompleted(transfer.getId(), transfer.getFrom().getClient().getEmail(),
+                    transfer.getAmount()));
             return transfer;
         } catch (InsufficientFundsException | RuntimeException e) {
             audit.recordFailure(request.fromAccountId(), request.toAccountId(), request.amount(),

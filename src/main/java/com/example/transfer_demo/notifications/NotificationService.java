@@ -1,8 +1,10 @@
 package com.example.transfer_demo.notifications;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.math.BigDecimal;
+import com.example.transfer_demo.transfers.TransferCompleted;
 
 @Service
 public class NotificationService {
@@ -13,7 +15,10 @@ public class NotificationService {
         this.emailSender = emailSender;
     }
 
-    public void transferCompleted(String clientEmail, Long transferId, BigDecimal amount) {
-        emailSender.send(new Email(clientEmail, "Transfer " + transferId + " of $" + amount + " completed"));
+    // only send after the transaction that publishes the event commits
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(TransferCompleted event) {
+        emailSender.send(new Email(event.clientEmail(),
+                "Transfer " + event.transferId() + " of $" + event.amount() + " completed"));
     }
 }

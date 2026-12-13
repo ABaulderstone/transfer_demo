@@ -34,20 +34,20 @@ class NotificationTest extends IntegrationTest {
 
     @Test
     void aCompletedTransferSendsAnEmail() throws Exception {
-        Long client = newClient("Ada Lovelace");
+        Long client = newClient("Joe Citizen");
         Long from = newAccount(client, "100.00");
         Long to = newAccount(client, "0.00");
 
         transferService.transfer(new TransferRequest(from, to, new BigDecimal("30.00")));
 
         assertThat(emailSender.sent())
-                .containsExactly(new Email("ada.lovelace@example.com", "Transfer 1 of $30.00 completed"));
+                .containsExactly(new Email("joe.citizen@example.com", "Transfer 1 of $30.00 completed"));
     }
 
     @Test
     void noEmailForAFeeRunThatRolledBack() {
         Long feeAccount = newAccount(newClient("Adviser Practice"), "0.00");
-        Long client = newClient("Ada Lovelace");
+        Long client = newClient("Joe Citizen");
         newAccount(client, "100.00");
         Long second = newAccount(client, "50.00");
         accountService.freeze(second); // the first fee succeeds, the second fails, the run rolls back

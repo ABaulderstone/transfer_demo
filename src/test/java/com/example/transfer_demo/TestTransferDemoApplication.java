@@ -1,7 +1,7 @@
 package com.example.transfer_demo;
 
 import org.springframework.boot.SpringApplication;
-import org.testcontainers.utility.TestcontainersConfiguration;
+import com.example.transfer_demo.support.TestcontainersConfiguration;
 
 public class TestTransferDemoApplication {
     public static void main(String[] args) {

@@ -2,6 +2,10 @@ package com.example.transfer_demo.statements;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.example.transfer_demo.common.TxProbe;
 import com.example.transfer_demo.common.exceptions.NotFoundException;
@@ -25,12 +29,12 @@ public class StatementGenerator {
         this.transfers = transfers;
     }
 
-    // BROKEN ON PURPOSE: runs on another thread, where the caller's transaction
-    // doesn't exist.
     @Async
-    public void generate(Long statementId) {
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void generate(StatementRequested event) {
         TxProbe.log("StatementGenerator.generate");
-
+        Long statementId = event.statementId();
         Statement statement = statements.findById(statementId)
                 .orElseThrow(() -> new NotFoundException("Statement", statementId));
         Long accountId = statement.getAccount().getId();

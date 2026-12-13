@@ -1,5 +1,6 @@
 package com.example.transfer_demo.statements;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,13 +15,14 @@ public class StatementService {
 
     private final AccountService accountService;
     private final StatementRepository statements;
-    private final StatementGenerator generator;
+    private final ApplicationEventPublisher events;
 
     public StatementService(AccountService accountService, StatementRepository statements,
-            StatementGenerator generator) {
+            ApplicationEventPublisher events) {
         this.accountService = accountService;
         this.statements = statements;
-        this.generator = generator;
+        this.events = events;
+
     }
 
     /** Saves a PENDING statement and hands the slow part to a background thread. */
@@ -29,7 +31,9 @@ public class StatementService {
         TxProbe.log("StatementService.request");
         Account account = accountService.get(accountId);
         Statement statement = statements.save(Statement.pending(account));
-        generator.generate(statement.getId()); // BROKEN ON PURPOSE: returns at once, work happens elsewhere
+        // don't generate yet - wait until this transaction has been comitted to get to
+        // work.
+        events.publishEvent(new StatementRequested(statement.getId()));
         return statement;
     }
 
